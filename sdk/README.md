@@ -1,0 +1,24 @@
+# ELINA SDK v0.2 (experimental)
+## Capability boundary
+Trit SDK performs actual absmean quantization, unpack and integer dot product. The browser module is a JS reference with float32 rounding and BigInt accumulation, not the C DLL or WASM. ASR is an optional local adapter around the pinned Microsoft VibeASR CLI; the SDK's own trit operators are not yet part of ASR inference. No WER or streaming claim. Model and data licenses apply separately.
+## C/C++
+Build and install using cmake -S . -B build; cmake --build build --config Release; cmake --install build --config Release --prefix dist. Link elina (C ABI) and include elina.h. Windows DLL architecture must match process. See c/example.c. CMake consumer: find_package(Elina CONFIG REQUIRED); target_link_libraries(your_target PRIVATE Elina::elina). Use -DCMAKE_PREFIX_PATH=/path/to/dist.
+## Python
+Add sdk/python to PYTHONPATH. Example:
+```python
+from elina_sdk import Trit, Asr
+t = Trit("path/to/elina.dll")
+p, scale = t.quantize([-2,0,2])
+print(t.unpack(p,3), t.dot_i8(p,[5,6,7])*scale)
+asr = Asr("asr_infer.exe","vae.gguf","lm.gguf",threads=4)
+print(asr.transcribe_wav("input.wav"))
+```
+Linux: use libelina.so. ASR requires real upstream CLI and compatible models; input WAV PCM16 mono 16 kHz. Offline only.
+## C# / WinForms
+Copy csharp/ElinaSdk.cs into your project and matching elina.dll beside the executable. Call Elina.Trit.Quantize, Unpack and DotI8. For ASR reuse the native process wrapper in winforms/Program.cs, or the Python local bridge for a local web UI. The C# SDK currently exposes trit only, not a C ABI ASR session.
+## Browser
+Copy docs/elina.mjs to an ES module project. import { analyze } from "./elina.mjs"; analyze([-2,0,2],[5,6,7]); dot is BigInt (convert to string before JSON serialization). Run python sdk/local_demo.py for the demo without ASR. To enable real inference, supply --bin, --vae, --lm. The local bridge binds 127.0.0.1 only, accepts PCM16 mono 16 kHz WAV up to 16 MB, serializes requests. Never expose to the public internet. The static site cannot execute Windows DLL or infer speech.
+## Uses
+Ternary numerical research, matrix row experiments, comparing quantization error, offline file transcription prototypes with backend, benchmark integration. Not yet production dictation, live subtitles, streaming assistant, or medical transcription.
+## Evaluation
+Advantages: portable ABI, compact payload, no network dependency for trit demo, transparent calculations, independent benchmark approach. Limitations: scalar loops, row-scale overhead, format incompatible with I2_S, no model-specific QAT, per-file model reload, no proven WER, no full x86 backend, no installer. CI validates math and bindings, not speech accuracy.
