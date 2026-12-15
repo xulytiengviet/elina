@@ -1,9 +1,9 @@
 import {BrowserSpeech,BrowserRecorder,capabilities,toWav16,transcribeGateway,gatewayURL} from "./elina-speech.mjs";
-import {createCvnssSpeech} from "./cvnss-speech.mjs";
+import {createCvnssSpeech,createLiveEncoder} from "./cvnss-speech.mjs";
 const $=id=>document.getElementById(id), speech=new BrowserSpeech(), recorder=new BrowserRecorder(), caps=capabilities();
 let listening=false, recording=false, busy=false, playing=false, recorded=null, prefix="", lastError="";
-let cvn=null,cvnPrefix="",finalVi="",finalCvn="",sourcePair={original:"",encoded:"",language:"vi-VN"},sessionLanguage="vi-VN",playingPane="";
-try{cvn=createCvnssSpeech(globalThis.CVNSSConverter);$("cvn-status").textContent="Converter "+cvn.version+" · self-test PASS";}catch(e){$("cvn-status").textContent=e.message;}
+let liveEncoder=null,cvn=null,cvnPrefix="",finalVi="",finalCvn="",sourcePair={original:"",encoded:"",language:"vi-VN"},sessionLanguage="vi-VN",playingPane="";
+try{cvn=createCvnssSpeech(globalThis.CVNSSConverter);$("cvn-status").textContent="Converter "+cvn.version+" · sẵn sàng · nhúng sẵn";}catch(e){$("cvn-status").textContent=e.message;}
 const join=(a,b)=>[a,b].filter(Boolean).join(" ");
 const encode=(text,lang=sessionLanguage)=>cvn?cvn.encode(text,lang):"";
 function pairFromText(text,lang=$("language").value){
@@ -11,19 +11,20 @@ function pairFromText(text,lang=$("language").value){
   sourcePair={original:text,encoded:$("cvn-text").value,language:lang};
 }
 function updateLive(r){
-  finalVi=join(prefix,r.text);finalCvn=join(cvnPrefix,encode(r.text));
+  const converted=liveEncoder.update(r.text,r.interim);
+  finalVi=join(prefix,r.text);finalCvn=join(cvnPrefix,converted.final);
   $("speech-text").value=join(finalVi,r.interim);
-  $("cvn-text").value=join(finalCvn,encode(r.interim));
+  $("cvn-text").value=join(finalCvn,converted.interim);
   $("interim").textContent=r.interim?"Đang nhận dạng (tạm thời): "+r.interim:"";
 }
 window.addEventListener("elina-transcript",e=>{if(!listening&&!recording&&!playing&&typeof e.detail?.text==="string"){sessionLanguage=$("language").value;pairFromText(e.detail.text,sessionLanguage);}});
 
 const state=t=>$("speech-status").textContent=t;
-const sync=()=>{const locked=listening||busy||recording;$("speech-text").readOnly=locked;$("cvn-text").readOnly=locked||!cvn;for(const id of ["copy-speech","download-speech","clear-speech","cvn-copy","cvn-download","cvn-clear"])$(id).disabled=locked||(id.startsWith("cvn-")&&!cvn);$("cvn-speak").disabled=!cvn||!caps.tts||locked||playing;$("cvn-stop").disabled=!playing||playingPane!=="cvn";$("listen").disabled=!caps.recognition||listening||recording||busy||playing;$("stop-listen").disabled=!listening;$("record").disabled=!caps.recording||recording||listening||busy||playing;$("stop-record").disabled=!recording||busy;$("speak").disabled=!caps.tts||listening||recording||busy||playing;$("stop-speak").disabled=!playing||playingPane!=="vi";$("gateway-send").disabled=busy||listening||recording||playing||!$("consent").checked||!$("gateway").value.trim()||!($("gateway-file").files[0]||recorded);};
+const sync=()=>{const locked=listening||busy||recording;$("speech-text").readOnly=locked;$("cvn-text").readOnly=locked||!cvn;for(const id of ["copy-speech","download-speech","clear-speech","cvn-copy","cvn-download","cvn-clear"])$(id).disabled=locked||(id.startsWith("cvn-")&&!cvn);$("cvn-speak").disabled=!cvn||!caps.tts||locked||playing;$("cvn-stop").disabled=!playing||playingPane!=="cvn";$("listen").disabled=!cvn||!caps.recognition||listening||recording||busy||playing;$("stop-listen").disabled=!listening;$("record").disabled=!caps.recording||recording||listening||busy||playing;$("stop-record").disabled=!recording||busy;$("speak").disabled=!caps.tts||listening||recording||busy||playing;$("stop-speak").disabled=!playing||playingPane!=="vi";$("gateway-send").disabled=busy||listening||recording||playing||!$("consent").checked||!$("gateway").value.trim()||!($("gateway-file").files[0]||recorded);};
 $("speech-cap").textContent="STT: "+(caps.recognition?"Có API":"Không hỗ trợ")+" · TTS: "+(caps.tts?"Có API":"Không hỗ trợ")+" · Thu âm: "+(caps.recording?"Có API":"Không hỗ trợ");
 state(caps.recognition?"Sẵn sàng dùng SpeechRecognition · có thể cần Internet":"Trình duyệt không hỗ trợ STT; dùng Chrome hoặc backend tùy chọn.");
 const errors={"not-allowed":"Chưa cấp quyền microphone hoặc dịch vụ bị chặn.","service-not-allowed":"Dịch vụ nhận dạng bị chặn.","network":"Lỗi mạng/dịch vụ nhận dạng.","no-speech":"Không phát hiện tiếng nói.","audio-capture":"Không truy cập được microphone.","aborted":"Đã hủy nhận dạng."};
-$("listen").onclick=()=>{if(!$("browser-consent").checked){state("Xác nhận sử dụng dịch vụ nhận dạng của trình duyệt trước khi bắt đầu.");return;}try{prefix=$("speech-text").value.trim();cvnPrefix=$("cvn-text").value.trim();finalVi=prefix;finalCvn=cvnPrefix;lastError="";sessionLanguage=$("language").value;speech.language=sessionLanguage;listening=true;sync();state("Đang yêu cầu microphone…");speech.start({onResult:updateLive,onState:s=>{if(s==="listening"){state("Đang nghe…");}else{listening=false;$("speech-text").value=finalVi;$("cvn-text").value=finalCvn;if(cvn&&encode(finalVi)===finalCvn)sourcePair={original:finalVi,encoded:finalCvn,language:sessionLanguage};else sourcePair={original:"",encoded:"",language:sessionLanguage};$("interim").textContent="";state(lastError||"Đã kết thúc. Bấm Bắt đầu để tiếp tục.");sync();}},onError:e=>{lastError=errors[e]||("Lỗi nhận dạng: "+e);state(lastError+" Có thể thu âm và gửi backend tùy chọn.");}});}catch(e){listening=false;state(e.message);sync();}};
+$("listen").onclick=()=>{if(!$("browser-consent").checked){state("Xác nhận sử dụng dịch vụ nhận dạng của trình duyệt trước khi bắt đầu.");return;}try{prefix=$("speech-text").value.trim();cvnPrefix=$("cvn-text").value.trim();finalVi=prefix;finalCvn=cvnPrefix;lastError="";sessionLanguage=$("language").value;liveEncoder=createLiveEncoder(cvn,sessionLanguage);speech.language=sessionLanguage;listening=true;sync();state("Đang yêu cầu microphone…");speech.start({onResult:updateLive,onState:s=>{if(s==="listening"){state("Đang nghe…");}else{listening=false;$("speech-text").value=finalVi;$("cvn-text").value=finalCvn;if(cvn&&encode(finalVi)===finalCvn)sourcePair={original:finalVi,encoded:finalCvn,language:sessionLanguage};else sourcePair={original:"",encoded:"",language:sessionLanguage};$("interim").textContent="";state(lastError||"Đã kết thúc. Bấm Bắt đầu để tiếp tục.");sync();}},onError:e=>{lastError=errors[e]||("Lỗi nhận dạng: "+e);state(lastError+" Có thể thu âm và gửi backend tùy chọn.");}});}catch(e){listening=false;state(e.message);sync();}};
 $("stop-listen").onclick=()=>{try{speech.stop();}catch(e){state(e.message);}};
 $("record").onclick=async()=>{busy=true;sync();try{await recorder.start();recorded=null;recording=true;state("Đang thu âm cục bộ…");}catch(e){state(e.message);}finally{busy=false;sync();}};
 $("stop-record").onclick=async()=>{busy=true;sync();try{recorded=await recorder.stop();state("Đã thu "+recorded.size+" byte. Chưa gửi âm thanh đi đâu.");}catch(e){state(e.message);}finally{recording=false;busy=false;sync();}};

@@ -1,5 +1,5 @@
-// ELINA Browser Speech SDK 0.4.1. No model or third-party SDK bundled.
-export const VERSION="0.4.1";
+// ELINA Browser Speech SDK 0.4.2. No model or third-party SDK bundled.
+export const VERSION="0.4.2";
 export function capabilities(env=globalThis){
   return {recognition:!!(env.SpeechRecognition||env.webkitSpeechRecognition),tts:!!(env.speechSynthesis&&env.SpeechSynthesisUtterance),recording:!!(env.navigator?.mediaDevices?.getUserMedia&&env.MediaRecorder),audio:!!(env.AudioContext||env.webkitAudioContext)};
 }

@@ -57,3 +57,6 @@ Chrome SpeechRecognition is the primary microphone engine, requires browser serv
 
 ## Dual transcript v0.4.1
 Live CVNSS4.0 above Vietnamese Unicode, separate edit/read/stop/copy/TXT/clear controls. Bundled original converter v5.0.0-audit-safe, Git blob 1d9d336bf19d8aa59807761cf02f99f35718748e, SHA256 8137cdf0949444f5e7cec215befc9391d768701c9dafc5f93adcf3d0e58ba708. Vietnamese TTS uses original source when matching, canonical decode for edited codes. English/Japanese pass through. No model download. The converter has many-to-one mappings.
+
+## v0.4.2 — preloaded real-time CVNSS4.0
+Both HTML entry points embed the unmodified converter in the head. No separate converter request and no model download. The microphone button becomes available only after the synchronous converter smoke check. Full audit runs in CI, not the speech event path. Final text is cached incrementally; interim revisions are converted synchronously on each speech event. The source converter stays available as a separate SDK file for integrators. Browser service latency is not controlled by ELINA.

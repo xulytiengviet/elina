@@ -8,9 +8,14 @@ try{
   browser=await chromium.launch({headless:true});
   const page=await browser.newPage({viewport:{width:390,height:844}});
   await page.addInitScript(()=>{class MockRecognition{start(){this.onstart();this.onresult({results:[Object.assign([{transcript:"xin chào"}],{isFinal:true}),Object.assign([{transcript:"Việt Nam"}],{isFinal:false})]});}stop(){this.onend();}}window.SpeechRecognition=MockRecognition;});
+  let converterRequests=0;
+  await page.route("**/cvnss-converter.js",route=>{converterRequests++;return route.abort();});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   for(const path of ['/', '/docs/']){
   await page.goto('http://127.0.0.1:8765'+path);
+  await page.waitForFunction(()=>document.querySelector('#cvn-status').textContent.includes('sẵn sàng'));
+  assert.equal(await page.locator('#listen').isEnabled(),true);
+  assert.equal(await page.evaluate(()=>globalThis.CVNSSConverter.VERSION),"5.0.0-audit-safe");
   await page.waitForFunction(()=>document.querySelector('#engine-status').textContent.includes('WASM · C99'));
   await page.locator('#calc').click();
   assert.match(await page.locator('#detail').innerText(),/HEX: 64 49/);
@@ -32,6 +37,7 @@ try{
   assert.equal(await page.locator('#gateway-send').isDisabled(),true);
   assert.equal(await page.locator('#asr').isDisabled(),true);
   assert.deepEqual(errors,[]);
+  assert.equal(converterRequests,0);
   }
   console.log('PASS Chromium UI root and docs (mobile viewport)');
 }finally{await browser?.close();server.kill();}

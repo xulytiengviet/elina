@@ -31,3 +31,6 @@ Import `BrowserSpeech`, `BrowserRecorder`, `toWav16`, `transcribeGateway`, `capa
 
 ## CVNSS4.0 dual transcript
 Load `docs/cvnss-converter.js` as a classic script, then `createCvnssSpeech(globalThis.CVNSSConverter)` from `docs/cvnss-speech.mjs`. `encode(text,'vi-VN')` uses the exact provided converter fromCqn(...).cvss. `reading(code,{original,encoded,language})` preserves original when matched; edited codes use canonical decoding, which is not universally reversible. User edits and clear are separate after stopping speech. Both panes display tentative and final results; tentative text is discarded on session end. Non-Vietnamese input passes through.
+
+## v0.4.2 low-latency mode
+`createLiveEncoder(sdk,language).update(finalText,interimText)` returns `{final,interim}` synchronously, caching stable finalized prefixes. Start a new instance per recognition session. The website embeds the exact converter in both entry points; do not edit that embedded code separately. CI verifies exact source equality and tests browser operation with separate converter network requests blocked.
