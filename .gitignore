@@ -1,0 +1,17 @@
+/build*/
+/out/
+/.venv/
+/data/
+/models/
+/work/
+**/__pycache__/
+*.pyc
+*.etrit
+*.safetensors
+*.flac
+*.wav
+*.partial
+**/private-hyps/
+**/bin/
+**/obj/
+.vs/
