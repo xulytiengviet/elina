@@ -1,0 +1,41 @@
+# ELINA Trit ASR v0.1 — experimental
+Vietnamese ASR research, Long Ngo. Not a released or benchmark-certified model.
+## Components
+* Independent C99 trit reference library: absmean per row, threshold 0.5 scale, four trits per byte, int8 activation / int64 accumulation; not compatible with GGML I2_S byte layout. No claim this library accelerates ASR yet.
+* Actual speech inference: pinned Microsoft VibeASR.cpp, which uses BitNet I2_S in its decoder and I8_S in the VAE. The WinForms UI invokes its native CLI, not a Python server. The upstream backend is not MSVC-compatible; build with MinGW-w64 on Windows x64 or GCC/Clang on Linux.
+* Benchmark: pinned upstream vi-asr-bench; unchanged scoring, full/digit_free, official tables, no streaming claim. Model is upstream VibeVoice-ASR-BitNet, not a quantized Eliana checkpoint.
+## Build the C ABI
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+On Windows MSVC use -A x64 or -A Win32. Build UI with dotnet publish winforms/Elina.csproj -c Release -r win-x64 --self-contained false; place matching elina.dll beside app. x86 UI/ABI is not proof of x86 backend support.
+## Build real ASR
+```sh
+python scripts/setup_upstream.py vibeasr
+cmake -S external/vibeasr -B external/vibeasr/build -DCMAKE_BUILD_TYPE=Release
+cmake --build external/vibeasr/build --target asr_infer -j
+```
+On Windows use -G "MinGW Makefiles" and GCC/G++ per upstream README. Download official GGUF from https://huggingface.co/microsoft/VibeVoice-ASR-BitNet (record exact revision and SHA256; model license applies independently). Use files vibeasr-vae-encoder-i8_s.gguf and vibeasr-lm-i2_s-embed-q6_k.gguf. Backend build/runtime not verified by this initial commit. BitNet upstream source can also be checked out for kernel comparison: python scripts/setup_upstream.py bitnet.
+## Reproducible evaluation (Python 3.12)
+```sh
+python scripts/setup_upstream.py benchmark
+cd external/benchmark
+python -m pip install -e ".[data,dev]"
+python scripts/compute_frozen_hash.py --check
+python -m pytest
+python scripts/download_test_sets.py --suite vi-asr-dev
+cd ../..
+python benchmark/run.py --suite vi-asr-dev --bin /path/asr_infer --vae /path/vae.gguf --lm /path/lm.gguf --root /path/data --results /path/dev-results
+```
+Use separate result roots for dev and test. After freezing config on dev only, download test with the same upstream script and suite vi-asr; run the same benchmark command with --suite vi-asr --allow-test and a new results directory. Some datasets require individual access consent. Keep private-hyps private. Publish only permitted hypothesis files, generated error counts, leaderboard, run hashes and timing. Never publish restricted audio or reference texts. Baseline scores are upstream reports, not ELINA measurements.
+## Acceptance
+- [ ] Native tests pass on Windows x64/x86 and Linux; validate WinForms manually.
+- [ ] Pinned backend builds and transcribes Vietnamese audio correctly on Windows x64; audit model revisions and actual I2_S tensors.
+- [ ] All 14 test sets scored with official harness, complete group A/B, both metrics; publish reproducible tables and permitted raw outputs.
+- [ ] Record actual CPU/RAM, RTF including loading and steady state, model size, peak RSS and comparison to same-model FP16; no fabricated numbers.
+- [ ] If aiming at fast/streaming category, develop a <=400M native model and pass upstream streaming probe; current backend is outside that class.
+- [ ] Independent rerun. Do not claim successful acceptance before evidence exists.
+## Upstream
+[BitNet (MIT)](https://github.com/microsoft/BitNet), [VibeASR.cpp (MIT)](https://github.com/microsoft/VibeASR.cpp), [vi-asr-bench (Apache-2.0)](https://github.com/nhathoang0110/vi-asr-bench). Their code is retrieved separately at pinned commits and retains upstream notices. This repository has no redistributed model weights or test audio.

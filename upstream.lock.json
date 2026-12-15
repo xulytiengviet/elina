@@ -1,0 +1,14 @@
+{
+  "bitnet": {
+    "url": "https://github.com/microsoft/BitNet.git",
+    "commit": "0b341e582afbf9e1011f24744b554c96a3477eb5"
+  },
+  "vibeasr": {
+    "url": "https://github.com/microsoft/VibeASR.cpp.git",
+    "commit": "c4334009c88060f86cdbbd684b62662f710b6c20"
+  },
+  "benchmark": {
+    "url": "https://github.com/nhathoang0110/vi-asr-bench.git",
+    "commit": "fe7de1ed5266ead58f3a23e1bc04f07156f0e6d1"
+  }
+}

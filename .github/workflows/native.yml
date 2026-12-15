@@ -1,0 +1,34 @@
+name: ELINA native ABI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build
+      - run: ctest --test-dir build --output-on-failure
+      - run: python -m py_compile benchmark/run.py scripts/setup_upstream.py
+  windows:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - {arch: x64, cmake_arch: x64}
+          - {arch: x86, cmake_arch: Win32}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: cmake -S . -B build -A ${{ matrix.cmake_arch }}
+      - run: cmake --build build --config Release
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - run: dotnet publish winforms/Elina.csproj -c Release -r win-${{ matrix.arch }} --self-contained false -p:PlatformTarget=${{ matrix.arch }} -o app
+      - run: Copy-Item build/Release/elina.dll app/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elina-win-${{ matrix.arch }}
+          path: app/
