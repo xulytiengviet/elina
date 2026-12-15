@@ -1,4 +1,4 @@
-# ELINA SDK v0.2.1 (experimental)
+# ELINA SDK v0.3.0 (experimental)
 ## Capability boundary
 Trit SDK performs actual absmean quantization, unpack and integer dot product. The browser module is a JS reference with float32 rounding and BigInt accumulation, not the C DLL or WASM. ASR is an optional local adapter around the pinned Microsoft VibeASR CLI; the SDK's own trit operators are not yet part of ASR inference. No WER or streaming claim. Model and data licenses apply separately.
 ## C/C++
@@ -22,3 +22,6 @@ Copy docs/elina.mjs to an ES module project. import { analyze } from "./elina.mj
 Ternary numerical research, matrix row experiments, comparing quantization error, offline file transcription prototypes with backend, benchmark integration. Not yet production dictation, live subtitles, streaming assistant, or medical transcription.
 ## Evaluation
 Advantages: portable ABI, compact payload, no network dependency for trit demo, transparent calculations, independent benchmark approach. Limitations: scalar loops, row-scale overhead, format incompatible with I2_S, no model-specific QAT, per-file model reload, no proven WER, no full x86 backend, no installer. CI validates math and bindings, not speech accuracy.
+
+## WebAssembly C99
+`import {createElinaWasm} from './elina-wasm.mjs'; const sdk=await createElinaWasm(); sdk.analyze([-2,0,2],[5,6,7]);` Host both elina-wasm.mjs and elina.wasm together. Rebuild with `sh wasm/build.sh` (clang + wasm-ld). Native row capacity 100000. JS reference remains available as fallback; no ASR model inside WASM.

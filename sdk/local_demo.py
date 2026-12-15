@@ -26,7 +26,7 @@ def main():
         def do_GET(self):
             if not self.allowed():self.send_error(403);return
             if self.path=="/api/status":self.send_json(200,{"backend":"vibeasr","ready":engine is not None});return
-            if self.path not in ("/","/index.html","/elina.mjs","/demo.mjs"):self.send_error(404);return
+            if self.path not in ("/","/index.html","/elina.mjs","/demo.mjs","/elina-wasm.mjs","/elina.wasm"):self.send_error(404);return
             super().do_GET()
         def do_HEAD(self):
             self.send_error(405)

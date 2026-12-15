@@ -1,10 +1,23 @@
-import {analyze} from "./elina.mjs";
+import {analyze as reference} from "./elina.mjs";
+import {createElinaWasm} from "./elina-wasm.mjs";
+let engine=null;
+const analyze=(w,x)=>engine?engine.analyze(w,x):reference(w,x);
 const $=id=>document.getElementById(id);
 function parse(s){
   const parts=s.trim().split(/[\s,;]+/);if(parts.length>100000||parts.some(v=>v===""||!Number.isFinite(Number(v))))throw Error("Nhập dãy số hữu hạn, tối đa 100.000 phần tử.");
   return parts.map(Number);
 }
 let last=null;
+async function init(){
+  try{
+    engine=await createElinaWasm();
+    const v=engine.analyze([-2,0,2,.1,-.1,1,-1],[-128,3,4,5,6,7,8]);
+    if(v.dot!==131n||v.packed[0]!==100||v.packed[1]!==73)throw Error("self-test");
+    $("engine-status").textContent="WASM · C99 · ABI 1.0 · sẵn sàng";
+  }catch{engine=null;$("engine-status").textContent="JS reference fallback · WebAssembly chưa sẵn sàng";}
+  calculate();
+}
+
 function calculate(){
   last=null;$("copy").disabled=true;$("copy-status").textContent="";
   $("error").textContent="";$("metrics").replaceChildren();$("detail").textContent="";
@@ -19,7 +32,9 @@ function calculate(){
 }
 $("copy").onclick=async()=>{if(!last)return;try{await navigator.clipboard.writeText(JSON.stringify(last,null,2));$("copy-status").textContent="Đã sao chép JSON.";}catch{$("copy-status").textContent="Trình duyệt không cấp quyền clipboard.";}};
 $("w").oninput=$("x").oninput=()=>{last=null;$("copy").disabled=true;$("copy-status").textContent="Bấm Tính lượng tử hóa để cập nhật kết quả.";};
-$("calc").onclick=calculate;$("reset").onclick=()=>{$("w").value="-2, 0, 2, 0.1, -0.1, 1, -1";$("x").value="-128, 3, 4, 5, 6, 7, 8";calculate();};calculate();
+$("calc").onclick=calculate;$("reset").onclick=()=>{$("w").value="-2, 0, 2, 0.1, -0.1, 1, -1";$("x").value="-128, 3, 4, 5, 6, 7, 8";calculate();};
+$("selftest").onclick=()=>{try{const cases=[[[-2,0,2,.1,-.1,1,-1],[-128,3,4,5,6,7,8]],[[0,0,0],[1,2,3]],[[1,-1],[127,-128]]];for(const [w,x] of cases){const a=analyze(w,x),b=reference(w,x);if(a.dot!==b.dot||a.scale!==b.scale||String(a.packed)!==String(b.packed)||String(a.trits)!==String(b.trits))throw Error("Sai khác");}$("test-status").textContent=engine?"PASS · 3 mẫu WASM đối chiếu JavaScript":"PASS · 3 mẫu JS (chưa kiểm WASM)";}catch(e){$("test-status").textContent="FAIL · "+e.message;}};
+await init();
 if(location.hostname==="127.0.0.1"||location.hostname==="localhost"){
   try{
     const res=await fetch("/api/status",{cache:"no-store"}), data=await res.json();

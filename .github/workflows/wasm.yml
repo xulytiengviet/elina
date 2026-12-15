@@ -1,0 +1,20 @@
+name: ELINA browser WASM
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  browser-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node sdk/tests/test_wasm.mjs
+      - run: sudo apt-get update && sudo apt-get install -y clang lld
+      - run: sh wasm/build.sh /tmp/elina-rebuilt.wasm
+      - run: node sdk/tests/test_wasm.mjs /tmp/elina-rebuilt.wasm
+      - run: node --check docs/demo.mjs
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node sdk/tests/test_browser.mjs

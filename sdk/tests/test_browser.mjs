@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {spawn} from 'node:child_process';
+const server=spawn('python',['-m','http.server','8765','--bind','127.0.0.1','--directory','docs'],{stdio:'ignore'});
+let browser;
+try{
+  for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:8765/')).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
+  browser=await chromium.launch({headless:true});
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:8765/');
+  await page.waitForFunction(()=>document.querySelector('#engine-status').textContent.includes('WASM · C99'));
+  await page.locator('#calc').click();
+  assert.match(await page.locator('#detail').innerText(),/HEX: 64 49/);
+  await page.locator('#w').fill('1,2');await page.locator('#x').fill('128,0');await page.locator('#calc').click();
+  assert.ok((await page.locator('#error').innerText()).length>0);
+  await page.locator('#reset').click();await page.locator('#selftest').click();
+  assert.match(await page.locator('#test-status').innerText(),/PASS/);
+  assert.equal(await page.locator('#asr').isDisabled(),true);
+  assert.deepEqual(errors,[]);
+  console.log('PASS Chromium UI (mobile viewport)');
+}finally{await browser?.close();server.kill();}
