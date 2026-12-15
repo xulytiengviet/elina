@@ -1,4 +1,4 @@
-# ELINA SDK v0.2 (experimental)
+# ELINA SDK v0.2.1 (experimental)
 ## Capability boundary
 Trit SDK performs actual absmean quantization, unpack and integer dot product. The browser module is a JS reference with float32 rounding and BigInt accumulation, not the C DLL or WASM. ASR is an optional local adapter around the pinned Microsoft VibeASR CLI; the SDK's own trit operators are not yet part of ASR inference. No WER or streaming claim. Model and data licenses apply separately.
 ## C/C++
