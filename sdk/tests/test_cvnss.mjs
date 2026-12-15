@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFile} from "node:fs/promises";
+import {createRequire} from "node:module";
+import {createCvnssSpeech} from "../../docs/cvnss-speech.mjs";
+const require=createRequire(import.meta.url);
+const path=new URL("../../docs/cvnss-converter.js",import.meta.url);
+assert.equal(createHash("sha256").update(await readFile(path)).digest("hex"),"8137cdf0949444f5e7cec215befc9391d768701c9dafc5f93adcf3d0e58ba708");
+const c=require("../../docs/cvnss-converter.js");assert.equal(c.selfTest().ok,true);
+const sdk=createCvnssSpeech(c);
+assert.equal(sdk.encode("Xin chào Việt Nam"),"Xin chaol Vidf Nam");
+assert.equal(sdk.encode("tôi yêu việt"),"toiy iwy vidf");
+assert.equal(sdk.reading("toiy iwy vidf"),"tôi yêu việt");
+assert.equal(sdk.reading("world",{original:"world",encoded:"world"}),"world");
+assert.equal(sdk.encode("Hello world","en-US"),"Hello world");
+assert.equal(sdk.reading("Hello world",{language:"en-US"}),"Hello world");
+console.log("PASS exact converter SHA256, 23 converter self-tests and dual transcript SDK");

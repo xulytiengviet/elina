@@ -44,6 +44,6 @@ if(location.hostname==="127.0.0.1"||location.hostname==="localhost"){
 $("asr").onclick=async()=>{
   const f=$("audio").files[0];if(!f||f.size>16*1024*1024){$("transcript").textContent="Chọn WAV hợp lệ, tối đa 16 MB.";return;}
   $("asr").disabled=true;$("transcript").textContent="Đang nhận dạng trên máy cục bộ…";
-  try{const r=await fetch("/api/transcribe",{method:"POST",headers:{"Content-Type":"audio/wav","X-Elina-Request":"1"},body:f});const j=await r.json();if(!r.ok)throw Error(j.error);$("transcript").textContent=j.text||"(Văn bản rỗng)";}
+  try{const r=await fetch("/api/transcribe",{method:"POST",headers:{"Content-Type":"audio/wav","X-Elina-Request":"1"},body:f});const j=await r.json();if(!r.ok)throw Error(j.error);$("transcript").textContent=j.text||"(Văn bản rỗng)";if(typeof j.text==="string")window.dispatchEvent(new CustomEvent("elina-transcript",{detail:{text:j.text}}));}
   catch(e){$("transcript").textContent=e.message;}finally{$("asr").disabled=false;}
 };

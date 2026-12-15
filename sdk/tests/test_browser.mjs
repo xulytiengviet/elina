@@ -7,7 +7,7 @@ try{
   for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:8765/')).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
   browser=await chromium.launch({headless:true});
   const page=await browser.newPage({viewport:{width:390,height:844}});
-  await page.addInitScript(()=>{class MockRecognition{start(){this.onstart();this.onresult({results:[Object.assign([{transcript:"xin chào Việt Nam"}],{isFinal:true})]});}stop(){this.onend();}}window.SpeechRecognition=MockRecognition;});
+  await page.addInitScript(()=>{class MockRecognition{start(){this.onstart();this.onresult({results:[Object.assign([{transcript:"xin chào"}],{isFinal:true}),Object.assign([{transcript:"Việt Nam"}],{isFinal:false})]});}stop(){this.onend();}}window.SpeechRecognition=MockRecognition;});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   for(const path of ['/', '/docs/']){
   await page.goto('http://127.0.0.1:8765'+path);
@@ -22,7 +22,13 @@ try{
   assert.match(await page.locator('#speech-status').innerText(),/Xác nhận/);
   await page.locator('#browser-consent').check();await page.locator('#listen').click();
   assert.equal(await page.locator('#speech-text').inputValue(),"xin chào Việt Nam");
+  assert.equal(await page.locator('#cvn-text').inputValue(),"xin chaol Vidf Nam");
   await page.locator('#stop-listen').click();
+  assert.equal(await page.locator('#speech-text').inputValue(),'xin chào');
+  assert.equal(await page.locator('#cvn-text').inputValue(),'xin chaol');
+  await page.locator('#cvn-text').fill('toiy iwy vidf');
+  assert.equal(await page.locator('#speech-text').inputValue(),'xin chào');
+  await page.locator('#cvn-clear').click();assert.equal(await page.locator('#cvn-text').inputValue(),'');assert.equal(await page.locator('#speech-text').inputValue(),'xin chào');
   assert.equal(await page.locator('#gateway-send').isDisabled(),true);
   assert.equal(await page.locator('#asr').isDisabled(),true);
   assert.deepEqual(errors,[]);
