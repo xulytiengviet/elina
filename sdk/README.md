@@ -25,3 +25,6 @@ Advantages: portable ABI, compact payload, no network dependency for trit demo, 
 
 ## WebAssembly C99
 `import {createElinaWasm} from './elina-wasm.mjs'; const sdk=await createElinaWasm(); sdk.analyze([-2,0,2],[5,6,7]);` Host both elina-wasm.mjs and elina.wasm together. Rebuild with `sh wasm/build.sh` (clang + wasm-ld). Native row capacity 100000. JS reference remains available as fallback; no ASR model inside WASM.
+
+## Browser Speech SDK v0.4
+Import `BrowserSpeech`, `BrowserRecorder`, `toWav16`, `transcribeGateway`, `capabilities` from `docs/elina-speech.mjs`. `new BrowserSpeech({language:'vi-VN'}).start({onResult:r=>console.log(r.text,r.interim),onError:console.error})` from a user gesture after disclosure/consent. Call stop() to end. Browser may send audio to its speech service. For optional gateway use `transcribeGateway(await toWav16(file),{endpoint,consent:true})` after explicit user approval. Contract: POST raw audio/wav PCM16 mono 16kHz, X-Elina-Request: 1, JSON {text,backend}; HTTPS and exact-origin CORS for public site; credentials omitted; no provider secret in frontend. Implement auth, quota and retention on gateway before public exposure. No actual cloud endpoint supplied. Browser errors do not silently trigger upload. See tests; real microphone/cloud quality requires manual testing.

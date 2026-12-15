@@ -7,6 +7,7 @@ try{
   for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:8765/')).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
   browser=await chromium.launch({headless:true});
   const page=await browser.newPage({viewport:{width:390,height:844}});
+  await page.addInitScript(()=>{class MockRecognition{start(){this.onstart();this.onresult({results:[Object.assign([{transcript:"xin chào Việt Nam"}],{isFinal:true})]});}stop(){this.onend();}}window.SpeechRecognition=MockRecognition;});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   for(const path of ['/', '/docs/']){
   await page.goto('http://127.0.0.1:8765'+path);
@@ -17,6 +18,12 @@ try{
   assert.ok((await page.locator('#error').innerText()).length>0);
   await page.locator('#reset').click();await page.locator('#selftest').click();
   assert.match(await page.locator('#test-status').innerText(),/PASS/);
+  await page.locator('#listen').click();
+  assert.match(await page.locator('#speech-status').innerText(),/Xác nhận/);
+  await page.locator('#browser-consent').check();await page.locator('#listen').click();
+  assert.equal(await page.locator('#speech-text').inputValue(),"xin chào Việt Nam");
+  await page.locator('#stop-listen').click();
+  assert.equal(await page.locator('#gateway-send').isDisabled(),true);
   assert.equal(await page.locator('#asr').isDisabled(),true);
   assert.deepEqual(errors,[]);
   }

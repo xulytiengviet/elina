@@ -14,7 +14,8 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y clang lld
       - run: sh wasm/build.sh /tmp/elina-rebuilt.wasm
       - run: node sdk/tests/test_wasm.mjs /tmp/elina-rebuilt.wasm
-      - run: node --check docs/demo.mjs
+      - run: node --check docs/demo.mjs && node --check docs/speech-ui.mjs
+      - run: node sdk/tests/test_speech.mjs
       - run: npm install --no-save --no-package-lock playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - run: node sdk/tests/test_browser.mjs

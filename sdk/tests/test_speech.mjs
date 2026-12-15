@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import {BrowserSpeech,capabilities,gatewayURL,transcribeGateway} from "../../docs/elina-speech.mjs";
+let instance;
+class FakeRecognition{constructor(){instance=this;}start(){this.onstart();}stop(){this.onend();}}
+const env={webkitSpeechRecognition:FakeRecognition};assert.equal(capabilities(env).recognition,true);
+const s=new BrowserSpeech({env});let result,states=[],error;
+s.start({onResult:r=>result=r,onState:v=>states.push(v),onError:v=>error=v});
+assert.equal(instance.lang,"vi-VN");assert.equal(instance.continuous,true);
+const f=Object.assign([{transcript:"xin chào"}],{isFinal:true}),p=Object.assign([{transcript:"Việt Nam"}],{isFinal:false});
+instance.onresult({results:[f,p]});assert.equal(result.text,"xin chào");assert.equal(result.interim,"Việt Nam");
+instance.onresult({results:[f,Object.assign([{transcript:"Việt Nam"}],{isFinal:true})]});assert.equal(result.text,"xin chào Việt Nam");
+instance.onerror({error:"network"});assert.equal(error,"network");s.stop();assert.deepEqual(states,["listening","error"]);
+assert.throws(()=>gatewayURL("http://example.com","https://site.example"));
+assert.throws(()=>gatewayURL("https://user:pass@example.com","https://site.example"));
+assert.equal(gatewayURL("/api/transcribe","http://127.0.0.1:8765").href,"http://127.0.0.1:8765/api/transcribe");
+const wav=new Blob(["fake"],{type:"audio/wav"});let called=0;
+const fetcher=async(u,o)=>{called++;assert.equal(o.credentials,"omit");assert.equal(o.redirect,"error");return {ok:true,json:async()=>({text:"test",backend:"mock"})};};
+await assert.rejects(transcribeGateway(wav,{endpoint:"https://example.com/asr",fetcher}));assert.equal(called,0);
+assert.equal((await transcribeGateway(wav,{endpoint:"https://example.com/asr",consent:true,fetcher})).text,"test");assert.equal(called,1);
+console.log("PASS browser speech adapter mock and gateway consent");

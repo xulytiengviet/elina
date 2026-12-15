@@ -1,4 +1,4 @@
-# ELINA Trit ASR / SDK v0.3.0 — experimental
+# ELINA Trit ASR / SDK v0.4.0 — experimental
 Vietnamese ASR research, Long Ngo. Not a released or benchmark-certified model.
 ## Components
 * Independent C99 trit reference library: absmean per row, threshold 0.5 scale, four trits per byte, int8 activation / int64 accumulation; not compatible with GGML I2_S byte layout. No claim this library accelerates ASR yet.
@@ -40,14 +40,17 @@ Use separate result roots for dev and test. After freezing config on dev only, d
 ## Upstream
 [BitNet (MIT)](https://github.com/microsoft/BitNet), [VibeASR.cpp (MIT)](https://github.com/microsoft/VibeASR.cpp), [vi-asr-bench (Apache-2.0)](https://github.com/nhathoang0110/vi-asr-bench). Their code is retrieved separately at pinned commits and retains upstream notices. This repository has no redistributed model weights or test audio.
 
-## SDK v0.3.0
+## SDK v0.4.0
 [SDK integration guide](sdk/README.md) · [Demo source](docs/index.html). Run `python sdk/local_demo.py` and open the displayed loopback URL. Enable native ASR using `--bin`, `--vae`, `--lm`. For public static hosting configure GitHub Pages from main `/docs` or use the supplied Pages workflow (GitHub Actions source). Static demo runs trit math only; no model download or online ASR. See Actions for actual test status.
 
 ## Demo UI v0.2.1
 Minimal neon dark UI, responsive navigation and JSON copy. Public URL after Pages activation: https://xulytiengviet.github.io/elina/. ABI stays 1.0; no model accuracy changes.
 
-## Browser SDK v0.3.0
+## Browser SDK v0.4.0
 Public Trit Lab: https://xulytiengviet.github.io/elina/. `docs/elina.wasm` is built from `native/src/elina.c` using `wasm/build.sh`; `docs/elina-wasm.mjs` is the JS binding. No browser speech model is included. See `sdk/tests/test_wasm.mjs` and `test_browser.mjs` for reproducibility.
 
 ## GitHub Pages entry point
 Both `main / (root)` and `main /docs` serve the Neon Trit Lab. Root `index.html` mirrors `docs/index.html` with asset paths prefixed `./docs/`. The Pages workflow also publishes `docs/`. Do not use README as the entry page. Browser CI tests both routes on Ubuntu 24.04.
+
+## Browser-first UltraLight v0.4
+Chrome SpeechRecognition is the primary microphone engine, requires browser service availability and explicit consent. Native speechSynthesis, MediaRecorder, Web Audio resampling, TXT export and optional HTTPS gateway are included. No mandatory local model, DLL, FFmpeg or key. No automatic re-upload on browser failure. VibeASR local bridge remains optional. Browser recognition is not ELINA's own ASR model and WER is unmeasured.
