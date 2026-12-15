@@ -1,0 +1,53 @@
+name: ELINA SDK
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build
+      - run: ctest --test-dir build --output-on-failure
+      - run: cmake --install build --prefix dist
+      - run: python sdk/tests/test_python.py build/libelina.so
+      - run: node sdk/tests/test_js.mjs
+      - run: python -m py_compile sdk/local_demo.py sdk/python/elina_sdk.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elina-sdk-linux
+          path: |
+            dist/
+            sdk/
+            docs/
+  windows:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - {arch: x64, cmake_arch: x64}
+          - {arch: x86, cmake_arch: Win32}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: cmake -S . -B build -A ${{ matrix.cmake_arch }}
+      - run: cmake --build build --config Release
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - run: cmake --install build --config Release --prefix dist
+      - run: dotnet publish sdk/csharp/Smoke.csproj -c Release -r win-${{ matrix.arch }} --self-contained true -p:PlatformTarget=${{ matrix.arch }} -o smoke
+      - run: Copy-Item build/Release/elina.dll smoke/
+      - run: ./smoke/Smoke.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elina-sdk-win-${{ matrix.arch }}
+          path: |
+            dist/
+            sdk/c/
+            sdk/python/
+            sdk/csharp/ElinaSdk.cs
+            sdk/README.md
+            sdk/local_demo.py
+            docs/
