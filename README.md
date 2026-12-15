@@ -48,3 +48,6 @@ Minimal neon dark UI, responsive navigation and JSON copy. Public URL after Page
 
 ## Browser SDK v0.3.0
 Public Trit Lab: https://xulytiengviet.github.io/elina/. `docs/elina.wasm` is built from `native/src/elina.c` using `wasm/build.sh`; `docs/elina-wasm.mjs` is the JS binding. No browser speech model is included. See `sdk/tests/test_wasm.mjs` and `test_browser.mjs` for reproducibility.
+
+## GitHub Pages entry point
+Both `main / (root)` and `main /docs` serve the Neon Trit Lab. Root `index.html` mirrors `docs/index.html` with asset paths prefixed `./docs/`. The Pages workflow also publishes `docs/`. Do not use README as the entry page. Browser CI tests both routes on Ubuntu 24.04.
